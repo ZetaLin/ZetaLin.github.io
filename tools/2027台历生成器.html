@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台历生成器 - 2027</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --theme-color: #2f6fed;
+      --theme-soft: rgba(47, 111, 237, 0.12);
+      --theme-ring: rgba(47, 111, 237, 0.35);
+      --page-bg: #eef2f7;
+      --note-font-size: 11px;
+      --note-color: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--page-bg);
+      color: #1e293b;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 滚动条美化 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* 左侧面板分组卡片 */
+    .panel-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 10px;
+      letter-spacing: 0.02em;
+    }
+
+    /* 主题色圆点 */
+    .swatch-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.1);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+    }
+    .swatch-btn:hover {
+      transform: scale(1.08);
+    }
+    .swatch-btn.active {
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--theme-color);
+      transform: scale(1.06);
+    }
+
+    /* 分段按钮 */
+    .seg-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 9999px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 8px;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn.active {
+      background: var(--theme-color);
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
+    }
+
+    /* 自定义复选框 */
+    .custom-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #334155;
+      cursor: pointer;
+      user-select: none;
+    }
+    .custom-check input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 4px;
+      background: #ffffff;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .custom-check input[type="checkbox"]:checked {
+      background: var(--theme-color);
+      border-color: var(--theme-color);
+    }
+    .custom-check input[type="checkbox"]:checked::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 1px;
+      width: 5px;
+      height: 9px;
+      border: solid #ffffff;
+      border-width: 0 2px 2px 0;
+      transform: rotate(42deg);
+    }
+
+    /* 悬浮翻页按钮 */
+    .nav-circle-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .nav-circle-btn:hover {
+      background: #ffffff;
+      color: var(--theme-color);
+      border-color: var(--theme-color);
+      transform: scale(1.05);
+    }
+
+    /* A4 台历纸张预览 */
+    .calendar-sheet {
+      background: #ffffff;
+      box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+      border-radius: 4px;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      transition: width 0.25s ease, height 0.25s ease;
+    }
+
+    /* 横向 A4 比例 297:210 */
+    .calendar-sheet.landscape {
+      width: min(880px, calc(100vw - 410px));
+      min-width: 680px;
+      aspect-ratio: 297 / 210;
+    }
+
+    /* 纵向 A4 比例 210:297 */
+    .calendar-sheet.portrait {
+      width: min(580px, calc(100vw - 410px));
+      min-width: 460px;
+      aspect-ratio: 210 / 297;
+      padding: 26px 24px;
+    }
+
+    /* 页眉 */
+    .cal-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      gap: 12px;
+    }
+    .cal-year {
+      font-size: 50px;
+      font-weight: 800;
+      line-height: 0.92;
+      color: var(--theme-color);
+      letter-spacing: -0.02em;
+    }
+    .portrait .cal-year {
+      font-size: 42px;
+    }
+    .cal-lunar-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-bottom: 2px;
+    }
+    .cal-lunar-ganzhi {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--theme-color);
+      letter-spacing: 0.04em;
+    }
+    .cal-blessing-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .cal-blessing-dot {
+      width: 17px;
+      height: 17px;
+      border-radius: 9999px;
+      background: var(--theme-color);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cal-header-line {
+      flex: 1;
+      height: 1px;
+      background: var(--theme-color);
+      opacity: 0.35;
+      margin: 0 12px 14px 12px;
+    }
+    .cal-month-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      white-space: nowrap;
+      padding-bottom: 2px;
+    }
+    .cal-month-top {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .cal-month-num {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--theme-color);
+      opacity: 0.88;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+    .portrait .cal-month-num {
+      font-size: 14px;
+    }
+    .cal-month-cn {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--theme-color);
+      line-height: 1;
+    }
+    .portrait .cal-month-cn {
+      font-size: 24px;
+    }
+    .cal-month-en {
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--theme-color);
+      opacity: 0.9;
+      line-height: 1;
+    }
+    .portrait .cal-month-en {
+      font-size: 16px;
+    }
+
+    /* 主体区域：横向左右分栏，纵向上下分栏 */
+    .cal-body {
+      flex: 1;
+      display: flex;
+      gap: 14px;
+      min-height: 0;
+    }
+    .portrait .cal-body {
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* 日历表格区 */
+    .cal-grid-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+    .cal-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 210px;
+      font-weight: 800;
+      color: rgba(148, 163, 184, 0.14);
+      pointer-events: none;
+      user-select: none;
+      line-height: 1;
+      z-index: 0;
+      letter-spacing: -0.04em;
+    }
+    .portrait .cal-watermark {
+      font-size: 160px;
+    }
+
+    .cal-table {
+      width: 100%;
+      height: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      position: relative;
+      z-index: 1;
+      border: 1.5px solid #1e293b;
+    }
+    .cal-table thead tr {
+      height: 28px;
+    }
+    .cal-table tbody {
+      height: calc(100% - 28px);
+    }
+    .cal-table tbody tr {
+      height: calc(100% / 6);
+    }
+    .cal-table th {
+      height: 28px;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      border: 1px solid #334155;
+      color: #0f172a;
+      background: rgba(255, 255, 255, 0.72);
+    }
+    .cal-table th.is-weekend {
+      background: var(--theme-color);
+      color: #ffffff;
+    }
+    .cal-table td {
+      border: 1px solid #475569;
+      vertical-align: top;
+      padding: 4px 5px 3px 5px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.12s ease;
+      background: transparent;
+      height: calc(100% / 6);
+    }
+    .cal-table td.empty-cell {
+      cursor: default;
+      background: rgba(248, 250, 252, 0.35);
+    }
+    .cal-table td.day-cell:hover {
+      background: rgba(47, 111, 237, 0.05);
+    }
+    .cal-table td.day-cell.selected {
+      outline: 2px solid var(--theme-color);
+      outline-offset: -2px;
+      background: var(--theme-soft) !important;
+      z-index: 2;
+    }
+    .cal-table td.day-cell.holiday-bg {
+      background: rgba(254, 242, 242, 0.55);
+    }
+    .cal-table td.day-cell.workday-bg {
+      background: rgba(248, 250, 252, 0.85);
+    }
+
+    .cell-inner {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      min-height: 0;
+    }
+    .cell-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 2px;
+    }
+    .solar-num {
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 1;
+      color: #0f172a;
+    }
+    .portrait .solar-num {
+      font-size: 16px;
+    }
+    .solar-num.is-weekend {
+      color: var(--theme-color);
+    }
+
+    .badge-tag {
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 2px 3.5px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .badge-xiu {
+      background: #ef4444;
+      color: #ffffff;
+    }
+    .badge-ban {
+      background: #334155;
+      color: #ffffff;
+    }
+
+    .cell-festival {
+      font-size: 9.5px;
+      font-weight: 500;
+      color: #334155;
+      line-height: 1.15;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cell-festival.is-term {
+      color: #0f766e;
+    }
+    .cell-festival.is-holiday-name {
+      color: #dc2626;
+      font-weight: 600;
+    }
+
+    .cell-note {
+      font-size: var(--note-font-size);
+      line-height: 1.25;
+      color: var(--note-color);
+      background: rgba(255, 251, 235, 0.92);
+      padding: 2px 4px;
+      margin-top: 2px;
+      border-radius: 3px;
+      overflow: hidden;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .cell-bottom {
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-end;
+      margin-top: auto;
+    }
+    .lunar-text {
+      font-size: 9.5px;
+      color: #64748b;
+      line-height: 1;
+    }
+    .lunar-text.is-weekend {
+      color: var(--theme-color);
+      opacity: 0.85;
+    }
+
+    /* 备忘栏 */
+    .cal-notes-panel {
+      width: 170px;
+      border: 1.5px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-shrink: 0;
+      background: #ffffff;
+    }
+    .portrait .cal-notes-panel {
+      width: 100%;
+      height: 140px;
+    }
+    .notes-header {
+      text-align: center;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: #94a3b8;
+      padding-bottom: 6px;
+    }
+    .notes-lines {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .notes-lines.show-lines {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 21px,
+        #e2e8f0 21px,
+        #e2e8f0 22px
+      );
+    }
+    .notes-footer {
+      text-align: center;
+      font-size: 8.5px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: #94a3b8;
+      padding-top: 6px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    /* 按钮样式 */
+    .btn-outline {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-outline:hover {
+      border-color: #94a3b8;
+      background: #f8fafc;
+    }
+    .btn-outline:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-theme-outline {
+      background: #ffffff;
+      border: 1.5px solid var(--theme-color);
+      color: var(--theme-color);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-theme-outline:hover {
+      background: var(--theme-soft);
+    }
+    .btn-theme-solid {
+      background: var(--theme-color);
+      border: none;
+      color: #ffffff;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 12px;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn-theme-solid:hover {
+      opacity: 0.92;
+    }
+
+    /* 打印容器（平时隐藏） */
+    #print-container {
+      display: none;
+    }
+
+    /* Toast 提示 */
+    #toast-msg {
+      position: fixed;
+      bottom: 20px;
+      right: 24px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 9999;
+    }
+    #toast-msg.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ===== 打印样式 ===== */
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      /* 隐藏应用界面 */
+      #app-shell, #toast-msg {
+        display: none !important;
+      }
+
+      /* 显示打印容器 */
+      #print-container {
+        display: block !important;
+      }
+
+      .print-page {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        height: 100vh !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        aspect-ratio: auto !important;
+        page-break-after: always;
+        break-after: page;
+        padding: 10mm 12mm !important;
+      }
+      .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .cal-table td.day-cell.selected {
+        outline: none !important;
+        background: transparent !important;
+      }
+      .cal-table td.day-cell.holiday-bg {
+        background: rgba(254, 242, 242, 0.65) !important;
+      }
+      .cal-table td.day-cell.workday-bg {
+        background: rgba(248, 250, 252, 0.85) !important;
+      }
+      .cal-table tbody tr,
+      .cal-table td {
+        height: calc((100% - 28px) / 6) !important;
+      }
+    }
+  </style>
+  <style id="dynamic-page-style"></style>
+</head>
+<body>
+  <div id="app-shell" class="flex flex-col h-screen overflow-hidden">
+    <!-- 顶部模拟桌面标题栏 -->
+    <header class="h-10 bg-white border-b border-slate-200 px-3 flex items-center justify-between shrink-0 select-none">
+      <div class="flex items-center gap-2">
+        <div class="w-5 h-5 rounded-md bg-rose-500 flex items-center justify-center text-white">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </div>
+        <span class="text-xs font-semibold text-slate-700">台历生成器</span>
+      </div>
+      <div class="flex items-center gap-3 text-slate-400 text-xs">
+        <span class="text-[11px] text-slate-400 hidden sm:inline">2027 法定节假日版 · 国办发明电〔2026〕10号</span>
+      </div>
+    </header>
+
+    <!-- 主体左右分栏 -->
+    <div class="flex flex-1 min-h-0 overflow-hidden">
+      <!-- 左侧控制面板 -->
+      <aside class="w-[280px] shrink-0 bg-[#f6f8fb] border-r border-slate-200 p-3 overflow-y-auto flex flex-col gap-3">
+        <!-- 1. 年份 / 月份 -->
+        <div class="panel-card">
+          <div class="panel-title">年份 / 月份</div>
+          <div class="flex items-center gap-2 mb-2.5">
+            <div class="flex items-center border border-slate-200 rounded-lg bg-slate-50 h-8 overflow-hidden flex-1">
+              <button id="year-prev-btn" class="w-7 h-full flex items-center justify-center text-slate-600 hover:bg-slate-200/70 transition text-base leading-none">−</button>
+              <span id="year-display" class="flex-1 text-center text-xs font-semibold text-slate-800 select-none">2027 年</span>
+              <button id="year-next-btn" class="w-7 h-full flex items-center justify-center text-slate-600 hover:bg-slate-200/70 transition text-base leading-none">+</button>
+            </div>
+            <select id="month-select" class="h-8 px-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-blue-500 w-[96px]">
+            </select>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="prev-month-btn" class="btn-outline !py-1.5 !px-1 !text-[11px]">‹ 上月</button>
+            <button id="today-month-btn" class="btn-outline !py-1.5 !px-1 !text-[11px]">回到本月</button>
+            <button id="next-month-btn" class="btn-outline !py-1.5 !px-1 !text-[11px]">下月 ›</button>
+          </div>
+        </div>
+
+        <!-- 2. 主题色 -->
+        <div class="panel-card">
+          <div class="panel-title">主题色</div>
+          <div id="theme-swatches" class="flex items-center justify-between px-0.5 py-1 mb-2.5"></div>
+          <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+            <input type="color" id="theme-color-picker" value="#2f6fed" title="选择自定义颜色" class="w-8 h-8 p-0.5 rounded-lg border border-slate-200 bg-white cursor-pointer shrink-0" />
+            <input type="text" id="theme-color-input" value="#2f6fed" placeholder="#3A79DC 或 rgb(58,121,220)" class="flex-1 h-8 px-2.5 text-xs font-mono text-slate-700 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:bg-white focus:border-blue-500" />
+          </div>
+        </div>
+
+        <!-- 3. 布局方向 / 星期排列 -->
+        <div class="panel-card">
+          <div class="panel-title">布局方向 / 星期排列</div>
+          <div class="seg-group mb-3">
+            <button id="orient-landscape" class="seg-btn active">横向 (A4)</button>
+            <button id="orient-portrait" class="seg-btn">纵向 (A4)</button>
+          </div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-xs text-slate-600 shrink-0">每周首列</span>
+            <select id="week-start-select" class="h-8 px-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg outline-none flex-1 max-w-[140px]">
+              <option value="1" selected>星期一</option>
+              <option value="0">星期日</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-y-2.5 gap-x-2">
+            <label class="custom-check">
+              <input type="checkbox" id="opt-notes" checked />
+              <span>备忘栏</span>
+            </label>
+            <label class="custom-check">
+              <input type="checkbox" id="opt-lines" />
+              <span>备注横线</span>
+            </label>
+            <label class="custom-check">
+              <input type="checkbox" id="opt-watermark" checked />
+              <span>月份水印</span>
+            </label>
+            <label class="custom-check">
+              <input type="checkbox" id="opt-festival" checked />
+              <span>节日 / 节气</span>
+            </label>
+            <label class="custom-check col-span-2">
+              <input type="checkbox" id="opt-holiday" checked />
+              <span>法定节假日（休 / 班）</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 4. 日期备注 -->
+        <div class="panel-card">
+          <div class="panel-title">日期备注</div>
+          <div id="selected-date-label" class="text-[11px] text-slate-400 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 mb-2 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-300" id="selected-date-dot"></span>
+            <span id="selected-date-text">未选择日期</span>
+          </div>
+          <textarea id="note-textarea" rows="3" disabled placeholder="点击右侧任意日期格即可添加备注（自动保存）" class="w-full text-xs p-2 border border-slate-200 rounded-lg bg-slate-50 resize-none outline-none focus:bg-white focus:border-blue-500 disabled:opacity-60 mb-2"></textarea>
+          <!-- 备注样式：字体大小与颜色 -->
+          <div class="flex items-center justify-between gap-2 mb-2.5 px-0.5">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] text-slate-500 shrink-0">字号</span>
+              <select id="note-font-size-select" class="h-7 px-1.5 text-[11px] font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-md outline-none focus:border-blue-500">
+                <option value="9px">9px</option>
+                <option value="10px">10px</option>
+                <option value="11px" selected>11px</option>
+                <option value="12px">12px</option>
+                <option value="13px">13px</option>
+                <option value="14px">14px</option>
+                <option value="15px">15px</option>
+                <option value="16px">16px</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] text-slate-500 shrink-0">颜色</span>
+              <input type="color" id="note-color-picker" value="#334155" title="选择备注文字颜色" class="w-7 h-7 p-0.5 rounded-md border border-slate-200 bg-white cursor-pointer shrink-0" />
+              <input type="text" id="note-color-input" value="#334155" placeholder="#334155" class="w-[68px] h-7 px-1.5 text-[11px] font-mono text-slate-700 bg-slate-50 border border-slate-200 rounded-md outline-none focus:bg-white focus:border-blue-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="delete-day-note-btn" disabled class="btn-outline !py-1.5 !px-1 !text-[11px]">删除此日</button>
+            <button id="clear-month-notes-btn" class="btn-outline !py-1.5 !px-1 !text-[11px]">清空本月</button>
+            <button id="clear-all-notes-btn" class="btn-outline !py-1.5 !px-1 !text-[11px] !text-rose-600 hover:!bg-rose-50 hover:!border-rose-200">清空全部</button>
+          </div>
+        </div>
+
+        <!-- 5. 打印 / 导出 PDF -->
+        <div class="panel-card">
+          <div class="panel-title">打印 / 导出 PDF</div>
+          <div class="grid grid-cols-2 gap-2 mb-2">
+            <button id="btn-print-current" class="btn-outline !py-2">直接打印</button>
+            <button id="btn-export-month" class="btn-theme-outline !py-2">导出单月 PDF</button>
+          </div>
+          <button id="btn-export-year" class="btn-theme-solid w-full">导出全年 PDF（12 页）</button>
+        </div>
+      </aside>
+
+      <!-- 右侧预览画布 -->
+      <main class="flex-1 bg-[#eef2f7] relative flex items-center justify-center p-4 overflow-auto">
+        <button id="float-prev-btn" class="nav-circle-btn mr-4" title="上一月">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+
+        <div id="preview-stage" class="flex items-center justify-center"></div>
+
+        <button id="float-next-btn" class="nav-circle-btn ml-4" title="下一月">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </main>
+    </div>
+  </div>
+
+  <!-- 专用打印容器 -->
+  <div id="print-container"></div>
+
+  <!-- 轻量提示框 -->
+  <div id="toast-msg"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ======================== 1. 配置与数据 ======================== */
+
+      const THEME_COLORS = [
+        { name: "玫红", hex: "#e11d48", soft: "rgba(225, 29, 72, 0.10)" },
+        { name: "橘红", hex: "#ea580c", soft: "rgba(234, 88, 12, 0.10)" },
+        { name: "翠绿", hex: "#059669", soft: "rgba(5, 150, 105, 0.10)" },
+        { name: "湖蓝", hex: "#0284c7", soft: "rgba(2, 132, 199, 0.10)" },
+        { name: "主题蓝", hex: "#2f6fed", soft: "rgba(47, 111, 237, 0.10)" },
+        { name: "紫色", hex: "#7c3aed", soft: "rgba(124, 58, 237, 0.10)" },
+        { name: "深灰", hex: "#334155", soft: "rgba(51, 65, 85, 0.10)" }
+      ];
+
+      const MONTH_CN = ["壹月", "贰月", "叁月", "肆月", "伍月", "陆月", "柒月", "捌月", "玖月", "拾月", "拾壹月", "拾贰月"];
+      const MONTH_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      const WEEK_LABELS_MON = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"];
+      const WEEK_LABELS_SUN = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+
+      // 2027 年法定节假日与调休上班数据（严格按国办发明电〔2026〕10号）
+      const HOLIDAY_2027 = {
+        // 元旦：2027-01-01 至 2027-01-03 放假
+        "2027-01-01": { type: "xiu", name: "元旦节" },
+        "2027-01-02": { type: "xiu" },
+        "2027-01-03": { type: "xiu" },
+        // 春节：2027-02-05（除夕）至 2027-02-13（初八）放假调休；01-31、02-14 上班
+        "2027-01-31": { type: "ban" },
+        "2027-02-05": { type: "xiu", name: "除夕" },
+        "2027-02-06": { type: "xiu", name: "春节" },
+        "2027-02-07": { type: "xiu" },
+        "2027-02-08": { type: "xiu" },
+        "2027-02-09": { type: "xiu" },
+        "2027-02-10": { type: "xiu" },
+        "2027-02-11": { type: "xiu" },
+        "2027-02-12": { type: "xiu" },
+        "2027-02-13": { type: "xiu" },
+        "2027-02-14": { type: "ban" },
+        // 清明节：2027-04-03 至 2027-04-05 放假
+        "2027-04-03": { type: "xiu" },
+        "2027-04-04": { type: "xiu" },
+        "2027-04-05": { type: "xiu", name: "清明节" },
+        // 劳动节：2027-05-01 至 2027-05-05 放假调休；05-08 上班
+        "2027-05-01": { type: "xiu", name: "劳动节" },
+        "2027-05-02": { type: "xiu" },
+        "2027-05-03": { type: "xiu" },
+        "2027-05-04": { type: "xiu" },
+        "2027-05-05": { type: "xiu" },
+        "2027-05-08": { type: "ban" },
+        // 端午节：2027-06-09 放假
+        "2027-06-09": { type: "xiu", name: "端午节" },
+        // 中秋节：2027-09-15 放假
+        "2027-09-15": { type: "xiu", name: "中秋节" },
+        // 国庆节：2027-10-01 至 2027-10-07 放假调休；09-26、10-09 上班
+        "2027-09-26": { type: "ban" },
+        "2027-10-01": { type: "xiu", name: "国庆节" },
+        "2027-10-02": { type: "xiu" },
+        "2027-10-03": { type: "xiu" },
+        "2027-10-04": { type: "xiu" },
+        "2027-10-05": { type: "xiu" },
+        "2027-10-06": { type: "xiu" },
+        "2027-10-07": { type: "xiu" },
+        "2027-10-09": { type: "ban" }
+      };
+
+      // 2027 年二十四节气
+      const SOLAR_TERMS_2027 = {
+        "2027-01-05": "小寒",
+        "2027-01-20": "大寒",
+        "2027-02-04": "立春",
+        "2027-02-19": "雨水",
+        "2027-03-06": "惊蛰",
+        "2027-03-21": "春分",
+        "2027-04-05": "清明",
+        "2027-04-20": "谷雨",
+        "2027-05-06": "立夏",
+        "2027-05-21": "小满",
+        "2027-06-06": "芒种",
+        "2027-06-21": "夏至",
+        "2027-07-07": "小暑",
+        "2027-07-23": "大暑",
+        "2027-08-08": "立秋",
+        "2027-08-23": "处暑",
+        "2027-09-08": "白露",
+        "2027-09-23": "秋分",
+        "2027-10-08": "寒露",
+        "2027-10-23": "霜降",
+        "2027-11-07": "立冬",
+        "2027-11-22": "小雪",
+        "2027-12-07": "大雪",
+        "2027-12-22": "冬至"
+      };
+
+      // 公历节日（通用）
+      const SOLAR_FESTIVALS = {
+        "01-01": "元旦节",
+        "02-14": "情人节",
+        "03-08": "妇女节",
+        "03-12": "植树节",
+        "05-01": "劳动节",
+        "05-04": "青年节",
+        "06-01": "儿童节",
+        "07-01": "建党节",
+        "08-01": "建军节",
+        "09-10": "教师节",
+        "10-01": "国庆节",
+        "12-25": "圣诞节"
+      };
+
+      // 农历数字与月份中文
+      const LUNAR_DAY_CN = [
+        "", "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+        "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+        "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"
+      ];
+      const LUNAR_MONTH_CN = ["正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "腊月"];
+
+      // 2027 年农历锚点表（精准校对：2027-01-01 为 2026 年冬月廿四，2027-02-06 为丁未年正月初一）
+      const LUNAR_MONTH_STARTS_2027 = [
+        { date: "2026-12-09", monthName: "冬月", days: 30, lunarYear: 2026 },
+        { date: "2027-01-08", monthName: "腊月", days: 29, lunarYear: 2026 },
+        { date: "2027-02-06", monthName: "正月", days: 30, lunarYear: 2027 },
+        { date: "2027-03-08", monthName: "二月", days: 29, lunarYear: 2027 },
+        { date: "2027-04-06", monthName: "三月", days: 30, lunarYear: 2027 },
+        { date: "2027-05-06", monthName: "四月", days: 29, lunarYear: 2027 },
+        { date: "2027-06-04", monthName: "五月", days: 30, lunarYear: 2027 },
+        { date: "2027-07-04", monthName: "六月", days: 29, lunarYear: 2027 },
+        { date: "2027-08-02", monthName: "七月", days: 30, lunarYear: 2027 },
+        { date: "2027-09-01", monthName: "八月", days: 29, lunarYear: 2027 },
+        { date: "2027-09-30", monthName: "九月", days: 30, lunarYear: 2027 },
+        { date: "2027-10-30", monthName: "十月", days: 29, lunarYear: 2027 },
+        { date: "2027-11-28", monthName: "冬月", days: 30, lunarYear: 2027 },
+        { date: "2027-12-28", monthName: "腊月", days: 30, lunarYear: 2027 }
+      ];
+
+      // 农历传统节日（按 农历月-日 匹配）
+      const LUNAR_FESTIVALS = {
+        "腊月-08": "腊八节",
+        "正月-01": "春节",
+        "正月-15": "元宵节",
+        "二月-02": "龙抬头",
+        "五月-05": "端午节",
+        "七月-07": "七夕节",
+        "七月-15": "中元节",
+        "八月-15": "中秋节",
+        "九月-09": "重阳节"
+      };
+
+      // 天干地支与生肖计算
+      const TIAN_GAN = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+      const DI_ZHI = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+      const ZODIAC = ["鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪"];
+
+      function getGanZhiInfo(year) {
+        const ganIdx = (year - 4) % 10;
+        const zhiIdx = (year - 4) % 12;
+        const gz = TIAN_GAN[(ganIdx + 10) % 10] + DI_ZHI[(zhiIdx + 12) % 12];
+        const animal = ZODIAC[(zhiIdx + 12) % 12];
+        return { gz, animal, blessing: animal + "年行大运" };
+      }
+
+      // 将 Date 转为 YYYY-MM-DD
+      function fmtDate(y, m, d) {
+        return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      }
+
+      // 获取农历信息（2027 年使用精准校对表，其他年份使用浏览器内置 Intl 农历历法兜底）
+      const intlLunarFmt = (() => {
+        try {
+          return new Intl.DateTimeFormat("zh-CN-u-ca-chinese", { month: "long", day: "numeric" });
+        } catch (e) {
+          return null;
+        }
+      })();
+
+      function getLunarInfo(year, month, day) {
+        const key = fmtDate(year, month, day);
+        if (year === 2027) {
+          const cur = Date.UTC(year, month - 1, day);
+          for (let i = LUNAR_MONTH_STARTS_2027.length - 1; i >= 0; i--) {
+            const item = LUNAR_MONTH_STARTS_2027[i];
+            const [sy, sm, sd] = item.date.split("-").map(Number);
+            const start = Date.UTC(sy, sm - 1, sd);
+            const diff = Math.round((cur - start) / 86400000);
+            if (diff >= 0 && diff < item.days) {
+              const lunarDay = diff + 1;
+              const display = lunarDay === 1 ? item.monthName : LUNAR_DAY_CN[lunarDay];
+              const festKey = `${item.monthName}-${String(lunarDay).padStart(2, "0")}`;
+              let fest = LUNAR_FESTIVALS[festKey] || "";
+              // 除夕判断（2027-02-05）
+              if (key === "2027-02-05") fest = "除夕";
+              return { display, monthName: item.monthName, day: lunarDay, festival: fest };
+            }
+          }
+        }
+        // 其他年份兜底
+        if (intlLunarFmt) {
+          const parts = intlLunarFmt.formatToParts(new Date(year, month - 1, day));
+          const mPart = parts.find(p => p.type === "month")?.value || "";
+          const dPart = parseInt(parts.find(p => p.type === "day")?.value || "1", 10);
+          const display = dPart === 1 ? mPart : (LUNAR_DAY_CN[dPart] || `${dPart}日`);
+          return { display, monthName: mPart, day: dPart, festival: "" };
+        }
+        return { display: "", monthName: "", day: 0, festival: "" };
+      }
+
+      /* ======================== 2. 应用状态 ======================== */
+
+      const STORAGE_KEY = "calendar_2027_notes_v1";
+      const NOTE_STYLE_STORAGE_KEY = "calendar_2027_note_style_v1";
+
+      function loadNotes() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveNotes() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.notes));
+        } catch (e) {
+          // 忽略存储异常
+        }
+      }
+
+      function loadNoteStyle() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(NOTE_STYLE_STORAGE_KEY) || "{}");
+          return {
+            fontSize: raw.fontSize || "11px",
+            color: raw.color || "#334155"
+          };
+        } catch (e) {
+          return { fontSize: "11px", color: "#334155" };
+        }
+      }
+
+      function saveNoteStyle() {
+        try {
+          localStorage.setItem(NOTE_STYLE_STORAGE_KEY, JSON.stringify({
+            fontSize: state.noteFontSize,
+            color: state.noteColor
+          }));
+        } catch (e) {
+          // 忽略存储异常
+        }
+      }
+
+      const initialNoteStyle = loadNoteStyle();
+
+      const state = {
+        year: 2027,
+        month: 1, // 1 ~ 12
+        themeColor: "#2f6fed",
+        orientation: "landscape", // landscape | portrait
+        weekStart: 1, // 1=周一, 0=周日
+        showNotes: true,
+        showLines: false,
+        showWatermark: true,
+        showFestival: true,
+        showHoliday: true,
+        selectedDate: null, // YYYY-MM-DD
+        notes: loadNotes(),
+        noteFontSize: initialNoteStyle.fontSize,
+        noteColor: initialNoteStyle.color
+      };
+
+      /* ======================== 3. 核心渲染函数 ======================== */
+
+      function showToast(msg) {
+        const el = document.getElementById("toast-msg");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+      }
+
+      // 解析 HEX 或 RGB 字符串为 { hex, r, g, b }
+      function parseColorInput(raw) {
+        if (!raw) return null;
+        const s = raw.trim();
+
+        // HEX: #f00, f00, #3A79DC, 3A79DC
+        const hexMatch = s.match(/^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
+        if (hexMatch) {
+          let h = hexMatch[1];
+          if (h.length === 3) {
+            h = h.split("").map(ch => ch + ch).join("");
+          }
+          const r = parseInt(h.slice(0, 2), 16);
+          const g = parseInt(h.slice(2, 4), 16);
+          const b = parseInt(h.slice(4, 6), 16);
+          return { hex: "#" + h.toLowerCase(), r, g, b };
+        }
+
+        // RGB: rgb(58, 121, 220) 或 58, 121, 220
+        const rgbMatch = s.match(/^(?:rgb\s*\(\s*)?(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)?$/i);
+        if (rgbMatch) {
+          const r = Number(rgbMatch[1]);
+          const g = Number(rgbMatch[2]);
+          const b = Number(rgbMatch[3]);
+          if (r >= 0 && r <= 255 && g >= 0 && g <= 255 && b >= 0 && b <= 255) {
+            const hex = "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
+            return { hex, r, g, b };
+          }
+        }
+        return null;
+      }
+
+      function applyTheme(colorStr, syncInput = true) {
+        const parsed = parseColorInput(colorStr) || { hex: "#2f6fed", r: 47, g: 111, b: 237 };
+        state.themeColor = parsed.hex;
+        const soft = `rgba(${parsed.r}, ${parsed.g}, ${parsed.b}, 0.10)`;
+        document.documentElement.style.setProperty("--theme-color", parsed.hex);
+        document.documentElement.style.setProperty("--theme-soft", soft);
+        document.querySelectorAll(".swatch-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.hex.toLowerCase() === parsed.hex);
+        });
+        const picker = document.getElementById("theme-color-picker");
+        const input = document.getElementById("theme-color-input");
+        if (picker) picker.value = parsed.hex;
+        if (input && syncInput) input.value = parsed.hex;
+      }
+
+      function applyNoteStyle(fontSize, colorStr, syncInput = true) {
+        if (fontSize) {
+          state.noteFontSize = fontSize;
+          document.documentElement.style.setProperty("--note-font-size", fontSize);
+          const sizeSelect = document.getElementById("note-font-size-select");
+          if (sizeSelect) sizeSelect.value = fontSize;
+        }
+        if (colorStr) {
+          const parsed = parseColorInput(colorStr);
+          if (parsed) {
+            state.noteColor = parsed.hex;
+            document.documentElement.style.setProperty("--note-color", parsed.hex);
+            const notePicker = document.getElementById("note-color-picker");
+            const noteInput = document.getElementById("note-color-input");
+            if (notePicker) notePicker.value = parsed.hex;
+            if (noteInput && syncInput) noteInput.value = parsed.hex;
+          }
+        }
+        saveNoteStyle();
+      }
+
+      function buildCalendarSheetHTML(year, month, isPrint = false) {
+        const gz = getGanZhiInfo(year);
+        const blessingChars = gz.blessing.split("");
+        const weekHeaders = state.weekStart === 1 ? WEEK_LABELS_MON : WEEK_LABELS_SUN;
+
+        const firstDayOfMonth = new Date(year, month - 1, 1).getDay(); // 0=Sun..6=Sat
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const leadingEmpty = state.weekStart === 1 ? (firstDayOfMonth === 0 ? 6 : firstDayOfMonth - 1) : firstDayOfMonth;
+
+        let rowsHTML = "";
+        let dayCounter = 1;
+
+        for (let row = 0; row < 6; row++) {
+          let tds = "";
+          for (let col = 0; col < 7; col++) {
+            const cellIndex = row * 7 + col;
+            const isWeekendCol = state.weekStart === 1 ? (col === 5 || col === 6) : (col === 0 || col === 6);
+
+            if (cellIndex < leadingEmpty || dayCounter > daysInMonth) {
+              tds += `<td class="empty-cell"></td>`;
+              continue;
+            }
+
+            const dayNum = dayCounter++;
+            const dateStr = fmtDate(year, month, dayNum);
+            const mmdd = dateStr.slice(5);
+            const lunar = getLunarInfo(year, month, dayNum);
+            const holidayInfo = state.showHoliday && HOLIDAY_2027[dateStr] ? HOLIDAY_2027[dateStr] : null;
+            const termName = state.showFestival && SOLAR_TERMS_2027[dateStr] ? SOLAR_TERMS_2027[dateStr] : "";
+            const solarFest = state.showFestival ? (SOLAR_FESTIVALS[mmdd] || "") : "";
+            const lunarFest = state.showFestival ? lunar.festival : "";
+            const noteText = state.notes[dateStr] || "";
+            const isSelected = !isPrint && state.selectedDate === dateStr;
+
+            // 合并显示的节日/节气文字（优先级：传统/法定节日 > 节气 > 公历节日）
+            let subText = "";
+            let subClass = "cell-festival";
+            if (lunarFest) {
+              subText = lunarFest;
+              subClass += " is-holiday-name";
+            } else if (solarFest) {
+              subText = solarFest;
+              subClass += (holidayInfo?.type === "xiu" ? " is-holiday-name" : "");
+            } else if (termName) {
+              subText = termName;
+              subClass += " is-term";
+            }
+
+            // 节假日角标
+            let badgeHTML = "";
+            let tdClass = "day-cell";
+            if (isSelected) tdClass += " selected";
+            if (holidayInfo) {
+              if (holidayInfo.type === "xiu") {
+                tdClass += " holiday-bg";
+                badgeHTML = `<span class="badge-tag badge-xiu">休</span>`;
+              } else if (holidayInfo.type === "ban") {
+                tdClass += " workday-bg";
+                badgeHTML = `<span class="badge-tag badge-ban">班</span>`;
+              }
+            }
+
+            tds += `
+              <td class="${tdClass}" data-date="${dateStr}">
+                <div class="cell-inner">
+                  <div>
+                    <div class="cell-top">
+                      <span class="solar-num ${isWeekendCol ? "is-weekend" : ""}">${dayNum}</span>
+                      ${badgeHTML}
+                    </div>
+                    ${subText ? `<div class="${subClass}" title="${subText}">${subText}</div>` : ""}
+                    ${noteText ? `<div class="cell-note" title="${noteText.replace(/"/g, "&quot;")}">${escapeHtml(noteText)}</div>` : ""}
+                  </div>
+                  <div class="cell-bottom">
+                    <span class="lunar-text ${isWeekendCol ? "is-weekend" : ""}">${lunar.display}</span>
+                  </div>
+                </div>
+              </td>`;
+          }
+          rowsHTML += `<tr>${tds}</tr>`;
+        }
+
+        const headerThs = weekHeaders
+          .map((label, idx) => {
+            const isWk = state.weekStart === 1 ? (idx === 5 || idx === 6) : (idx === 0 || idx === 6);
+            return `<th class="${isWk ? "is-weekend" : ""}">${label}</th>`;
+          })
+          .join("");
+
+        const monthPadded = String(month).padStart(2, "0");
+
+        return `
+          <section class="calendar-sheet ${state.orientation} ${isPrint ? "print-page" : ""}">
+            <!-- 页眉 -->
+            <div class="cal-header">
+              <div class="flex items-end gap-3 shrink-0">
+                <div class="cal-year">${year}</div>
+                <div class="cal-lunar-meta">
+                  <div class="cal-lunar-ganzhi">农历${gz.gz}年</div>
+                  <div class="cal-blessing-row">
+                    ${blessingChars.map(ch => `<span class="cal-blessing-dot">${ch}</span>`).join("")}
+                  </div>
+                </div>
+              </div>
+              <div class="cal-header-line"></div>
+              <div class="cal-month-wrap">
+                <div class="cal-month-top">
+                  <span class="cal-month-cn">${MONTH_CN[month - 1]}</span>
+                  <span class="cal-month-en">${MONTH_EN[month - 1]}</span>
+                </div>
+                <span class="cal-month-num">${month}月</span>
+              </div>
+            </div>
+
+            <!-- 主体：日历 + 备忘栏 -->
+            <div class="cal-body">
+              <div class="cal-grid-wrap">
+                ${state.showWatermark ? `<div class="cal-watermark">${monthPadded}</div>` : ""}
+                <table class="cal-table">
+                  <thead>
+                    <tr>${headerThs}</tr>
+                  </thead>
+                  <tbody>
+                    ${rowsHTML}
+                  </tbody>
+                </table>
+              </div>
+
+              ${state.showNotes ? `
+                <aside class="cal-notes-panel">
+                  <div class="notes-header">NOTES &amp; REMINDERS</div>
+                  <div class="notes-lines ${state.showLines ? "show-lines" : ""}"></div>
+                  <div class="notes-footer">EFFICIENCY IS KEY</div>
+                </aside>
+              ` : ""}
+            </div>
+          </section>`;
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderPreview() {
+        document.getElementById("year-display").textContent = `${state.year} 年`;
+        document.getElementById("month-select").value = String(state.month);
+
+        const stage = document.getElementById("preview-stage");
+        stage.innerHTML = buildCalendarSheetHTML(state.year, state.month, false);
+
+        // 绑定日期格点击事件
+        stage.querySelectorAll("td.day-cell").forEach(td => {
+          td.addEventListener("click", () => {
+            selectDate(td.dataset.date);
+          });
+        });
+
+        updateNotePanelUI();
+      }
+
+      function selectDate(dateStr) {
+        state.selectedDate = dateStr;
+        renderPreview();
+        document.getElementById("note-textarea").focus();
+      }
+
+      function updateNotePanelUI() {
+        const dot = document.getElementById("selected-date-dot");
+        const label = document.getElementById("selected-date-text");
+        const textarea = document.getElementById("note-textarea");
+        const delBtn = document.getElementById("delete-day-note-btn");
+
+        if (!state.selectedDate) {
+          dot.className = "w-1.5 h-1.5 rounded-full bg-slate-300";
+          label.textContent = "未选择日期";
+          label.className = "text-slate-400";
+          textarea.value = "";
+          textarea.disabled = true;
+          delBtn.disabled = true;
+        } else {
+          dot.className = "w-1.5 h-1.5 rounded-full";
+          dot.style.backgroundColor = state.themeColor;
+          label.textContent = `已选择：${state.selectedDate}`;
+          label.className = "text-slate-700 font-medium";
+          textarea.disabled = false;
+          textarea.value = state.notes[state.selectedDate] || "";
+          delBtn.disabled = !state.notes[state.selectedDate];
+        }
+      }
+
+      /* ======================== 4. 打印与 PDF 导出 ======================== */
+
+      function updateDynamicPageCSS() {
+        const sizeRule = state.orientation === "landscape" ? "A4 landscape" : "A4 portrait";
+        document.getElementById("dynamic-page-style").textContent = `
+          @page {
+            size: ${sizeRule};
+            margin: 0;
+          }
+        `;
+      }
+
+      function printMonths(monthsList) {
+        updateDynamicPageCSS();
+        const container = document.getElementById("print-container");
+        container.innerHTML = monthsList
+          .map(m => buildCalendarSheetHTML(state.year, m, true))
+          .join("");
+        // 触发浏览器打印 / 另存为 PDF
+        setTimeout(() => {
+          window.print();
+        }, 60);
+      }
+
+      /* ======================== 5. 初始化与事件绑定 ======================== */
+
+      function init() {
+        // 初始化月份下拉框
+        const monthSelect = document.getElementById("month-select");
+        monthSelect.innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1} 月</option>`).join("");
+
+        // 初始化主题色圆点
+        const swatchesWrap = document.getElementById("theme-swatches");
+        swatchesWrap.innerHTML = THEME_COLORS.map(
+          t => `<button class="swatch-btn ${t.hex === state.themeColor ? "active" : ""}" data-hex="${t.hex}" title="${t.name}" style="background:${t.hex}"></button>`
+        ).join("");
+        swatchesWrap.querySelectorAll(".swatch-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            applyTheme(btn.dataset.hex);
+            renderPreview();
+          });
+        });
+
+        // 自定义拾色器与 HEX/RGB 输入框
+        const colorPicker = document.getElementById("theme-color-picker");
+        const colorInput = document.getElementById("theme-color-input");
+        colorPicker.addEventListener("input", e => {
+          applyTheme(e.target.value, true);
+          renderPreview();
+        });
+        colorInput.addEventListener("input", e => {
+          const parsed = parseColorInput(e.target.value);
+          if (parsed) {
+            applyTheme(parsed.hex, false);
+            renderPreview();
+          }
+        });
+        colorInput.addEventListener("blur", e => {
+          const parsed = parseColorInput(e.target.value);
+          if (!parsed) {
+            e.target.value = state.themeColor;
+          }
+        });
+
+        // 年份步进
+        document.getElementById("year-prev-btn").addEventListener("click", () => {
+          state.year -= 1;
+          renderPreview();
+        });
+        document.getElementById("year-next-btn").addEventListener("click", () => {
+          state.year += 1;
+          renderPreview();
+        });
+
+        // 月份选择与翻页
+        monthSelect.addEventListener("change", e => {
+          state.month = Number(e.target.value);
+          renderPreview();
+        });
+
+        const goPrevMonth = () => {
+          if (state.month === 1) {
+            state.year -= 1;
+            state.month = 12;
+          } else {
+            state.month -= 1;
+          }
+          renderPreview();
+        };
+        const goNextMonth = () => {
+          if (state.month === 12) {
+            state.year += 1;
+            state.month = 1;
+          } else {
+            state.month += 1;
+          }
+          renderPreview();
+        };
+
+        document.getElementById("prev-month-btn").addEventListener("click", goPrevMonth);
+        document.getElementById("next-month-btn").addEventListener("click", goNextMonth);
+        document.getElementById("float-prev-btn").addEventListener("click", goPrevMonth);
+        document.getElementById("float-next-btn").addEventListener("click", goNextMonth);
+
+        document.getElementById("today-month-btn").addEventListener("click", () => {
+          state.year = 2027;
+          state.month = 1;
+          renderPreview();
+          showToast("已回到 2027 年 1 月");
+        });
+
+        // 方向切换
+        const btnLand = document.getElementById("orient-landscape");
+        const btnPort = document.getElementById("orient-portrait");
+        btnLand.addEventListener("click", () => {
+          state.orientation = "landscape";
+          btnLand.classList.add("active");
+          btnPort.classList.remove("active");
+          renderPreview();
+        });
+        btnPort.addEventListener("click", () => {
+          state.orientation = "portrait";
+          btnPort.classList.add("active");
+          btnLand.classList.remove("active");
+          renderPreview();
+        });
+
+        // 每周首列
+        document.getElementById("week-start-select").addEventListener("change", e => {
+          state.weekStart = Number(e.target.value);
+          renderPreview();
+        });
+
+        // 显示选项复选框
+        const bindCheck = (id, key) => {
+          document.getElementById(id).addEventListener("change", e => {
+            state[key] = e.target.checked;
+            renderPreview();
+          });
+        };
+        bindCheck("opt-notes", "showNotes");
+        bindCheck("opt-lines", "showLines");
+        bindCheck("opt-watermark", "showWatermark");
+        bindCheck("opt-festival", "showFestival");
+        bindCheck("opt-holiday", "showHoliday");
+
+        // 备注样式（字号与颜色）控制
+        document.getElementById("note-font-size-select").addEventListener("change", e => {
+          applyNoteStyle(e.target.value, null);
+        });
+        document.getElementById("note-color-picker").addEventListener("input", e => {
+          applyNoteStyle(null, e.target.value, true);
+        });
+        const noteColorInput = document.getElementById("note-color-input");
+        noteColorInput.addEventListener("input", e => {
+          const parsed = parseColorInput(e.target.value);
+          if (parsed) {
+            applyNoteStyle(null, parsed.hex, false);
+          }
+        });
+        noteColorInput.addEventListener("blur", e => {
+          const parsed = parseColorInput(e.target.value);
+          if (!parsed) {
+            e.target.value = state.noteColor;
+          }
+        });
+
+        // 备注实时编辑与保存
+        document.getElementById("note-textarea").addEventListener("input", e => {
+          if (!state.selectedDate) return;
+          const val = e.target.value.trim();
+          if (val) {
+            state.notes[state.selectedDate] = val;
+          } else {
+            delete state.notes[state.selectedDate];
+          }
+          saveNotes();
+          // 实时刷新单元格内的备注显示
+          const td = document.querySelector(`#preview-stage td[data-date="${state.selectedDate}"]`);
+          if (td) {
+            const topContainer = td.querySelector(".cell-inner > div:first-child");
+            const oldNote = topContainer.querySelector(".cell-note");
+            if (oldNote) oldNote.remove();
+            if (val) {
+              const div = document.createElement("div");
+              div.className = "cell-note";
+              div.title = val;
+              div.textContent = val;
+              topContainer.appendChild(div);
+            }
+          }
+          document.getElementById("delete-day-note-btn").disabled = !val;
+        });
+
+        document.getElementById("delete-day-note-btn").addEventListener("click", () => {
+          if (!state.selectedDate) return;
+          delete state.notes[state.selectedDate];
+          saveNotes();
+          renderPreview();
+          showToast("已删除当日备注");
+        });
+
+        document.getElementById("clear-month-notes-btn").addEventListener("click", () => {
+          const prefix = `${state.year}-${String(state.month).padStart(2, "0")}-`;
+          let count = 0;
+          Object.keys(state.notes).forEach(k => {
+            if (k.startsWith(prefix)) {
+              delete state.notes[k];
+              count++;
+            }
+          });
+          saveNotes();
+          renderPreview();
+          showToast(count ? `已清空本月 ${count} 条备注` : "本月暂无备注");
+        });
+
+        document.getElementById("clear-all-notes-btn").addEventListener("click", () => {
+          const count = Object.keys(state.notes).length;
+          state.notes = {};
+          saveNotes();
+          renderPreview();
+          showToast(count ? `已清空全部 ${count} 条备注` : "当前暂无备注");
+        });
+
+        // 打印 / 导出 PDF
+        document.getElementById("btn-print-current").addEventListener("click", () => {
+          printMonths([state.month]);
+        });
+        document.getElementById("btn-export-month").addEventListener("click", () => {
+          showToast("请在打印窗口中选择“另存为 PDF”");
+          printMonths([state.month]);
+        });
+        document.getElementById("btn-export-year").addEventListener("click", () => {
+          showToast("正在生成全年 12 页 A4 PDF，请选择“另存为 PDF”");
+          printMonths([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+        });
+
+        applyTheme(state.themeColor);
+        applyNoteStyle(state.noteFontSize, state.noteColor, true);
+        renderPreview();
+      }
+
+      window.addEventListener("DOMContentLoaded", init);
+    })();
+  </script>
+</body>
+</html>
