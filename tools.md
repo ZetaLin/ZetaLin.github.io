@@ -12,6 +12,7 @@ Hello!下面是一些常用的小工具，分享给大家！
 1. [📄 智能文本对比工具（行级差异高亮，支持双栏对比与行号显示）](https://zetalin.top/tools/compare)
 2. [▦ Word表格转Excel表格（不强制转换为日期，数字保留数值格式）](https://zetalin.top/tools/word2excel)
 3. [ 管道叠加角计算](https://zetalin.top/tools/CompoundAngle)
+4. [ 2027年台历生成器](https://zetalin.top/tools/Calendar2027)
   
 ## 常用工具（收集于互联网）
 1. [Everything.zip（电脑文件搜索软件）](https://www.voidtools.com/zh-cn/downloads/)
